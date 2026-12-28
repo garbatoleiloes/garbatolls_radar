@@ -177,7 +177,7 @@ function marca(n){document.querySelectorAll(".card.on").forEach(e=>e.classList.r
 $("#lista").addEventListener("click",e=>{if(e.target.closest("a"))return;const c=e.target.closest(".card");if(!c)return;marca(c.dataset.n);abre(c.dataset.n,true)});
 let tm;function agenda(){clearTimeout(tm);tm=setTimeout(()=>aplica(true),250)}
 for(const id of["fTipo","fMax","fDesc","fQ"])$("#"+id).addEventListener("input",agenda);
-fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(load).catch(()=>{$("#cnt").textContent="Não consegui carregar os dados."});
+fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{load(d);try{const q=new URLSearchParams(location.search).get("n");if(q&&byN.has(q)){abre(q,true);if(typeof marca==="function")marca(q)}}catch(e){}}).catch(()=>{$("#cnt").textContent="Não consegui carregar os dados."});
 </script>
 </body>
 </html>
