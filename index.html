@@ -44,6 +44,14 @@ footer{padding:6px 12px;color:var(--mute);font-size:11px}
 .lab b{display:block;font-size:12px}.lab .t2,.lab .t3{display:none;font-size:11px;color:var(--mute)}
 .z15 .lab{display:block}.z16 .lab .t2{display:block}.z17 .lab .t3{display:block}
 .pinw:hover{z-index:9999!important}
+details.ms{position:relative;min-width:150px}
+details.ms summary{list-style:none;cursor:pointer;font-size:14px;color:var(--ink);padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+details.ms summary::-webkit-details-marker{display:none}
+details.ms summary::after{content:" ▾";color:var(--mute)}
+details.ms .mp{position:absolute;z-index:3000;top:100%;left:0;margin-top:2px;min-width:230px;max-height:300px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2);padding:4px}
+details.ms .mp label{flex-direction:row;align-items:center;gap:6px;font-size:13px;color:var(--ink);padding:3px 6px;cursor:pointer;border-radius:5px}
+details.ms .mp label:hover{background:#eef2ff}
+details.ms .mp .lim{color:var(--acc);font-size:12px;padding:3px 6px;cursor:pointer}
 #det{position:absolute;z-index:1000;left:0;top:0;bottom:0;width:350px;max-width:100%;overflow:auto;background:var(--card);border-right:1px solid var(--line);box-shadow:2px 0 10px rgba(0,0,0,.2);padding:10px 12px}
 #det[hidden]{display:none}
 #det .x{position:absolute;right:8px;top:6px;border:0;background:#fff;border-radius:99px;font-size:20px;line-height:1;width:30px;height:30px;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35);z-index:2}
@@ -64,9 +72,9 @@ footer{padding:6px 12px;color:var(--mute);font-size:11px}
 <body>
 <header>
  <h1>Imóveis da Caixa no mapa</h1>
- <label>Cidade<select id="fCid"></select></label>
+ <label>Cidades<details class="ms" id="fCid"><summary>Todas</summary><div class="mp"></div></details></label>
  <label>Tipo<select id="fTipo"><option value="">Todos</option><option>Apartamento</option><option>Casa</option></select></label>
- <label>Modalidade<select id="fMod"><option value="">Todas</option></select></label>
+ <label>Modalidades<details class="ms" id="fMod"><summary>Todas</summary><div class="mp"></div></details></label>
  <label>Preço máximo (R$)<input id="fMax" type="number" min="0" step="10000" placeholder="sem limite"></label>
  <label>Desconto mínimo (%)<input id="fDesc" type="number" min="0" max="95" step="5" placeholder="0"></label>
  <label>Buscar endereço ou bairro<input id="fQ" type="search" placeholder="rua, bairro..."></label>
@@ -93,28 +101,36 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribu
 const cluster=L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:45,disableClusteringAtZoom:16,spiderfyOnMaxZoom:false});map.addLayer(cluster);
 function foto(r,cls){return`<div class="${cls||"foto"}"><img loading="lazy" alt="" src="${esc(fotoUrl(r.n))}" onerror="this.parentNode.textContent='sem foto'"></div>`}
 function load(d){
- ALL=d.rows.map(a=>({n:a[0],uf:a[1],cidade:a[2],bairro:a[3],end:a[4],tipo:a[5],area:a[6],preco:a[7],aval:a[8],mod:a[9],trib:a[10],cond:a[11],data:a[12],lat:a[13],lon:a[14],prec:a[15],
+ ALL=d.rows.map(a=>({n:a[0],uf:a[1],cidade:a[2],bairro:a[3],end:a[4],tipo:a[5],area:a[6],preco:a[7],aval:a[8],mod:a[9],trib:a[10],cond:a[11],data:a[12],lat:a[13],lon:a[14],prec:a[15],qt:a[16]||0,nome:a[17]||"",
   desc:null}));
  for(const r of ALL){const v=r.aval&&r.preco?Math.round((1-r.preco/r.aval)*100):null;r.desc=v>0?v:null}
  for(const r of ALL){byN.set(r.n,r);const[s,n]=rua(r.end);r.k=n?[r.uf,r.cidade,s,n].join("|"):"";if(r.k){(pred.get(r.k)||pred.set(r.k,[]).get(r.k)).push(r)}}
  /* pinos do mesmo prédio ficam no mesmo ponto; sem número, espalha um pouco para não empilhar tudo no centro do bairro */
- for(const r of ALL){if(r.lat==null)continue;if(r.prec==="b"||r.prec==="c"||!r.k){let h=0;const t=r.n+"";for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;const ang=(h%360)*Math.PI/180,d=0.0006+((h>>>9)%100)/100*0.0050;r.la=r.lat+Math.sin(ang)*d;r.lo=r.lon+Math.cos(ang)*d/Math.cos(r.lat*Math.PI/180)}else{r.la=r.lat;r.lo=r.lon}}
+ for(const r of ALL){if(r.lat==null)continue;if(r.prec==="b"||r.prec==="c"||r.prec==="s"||!r.k){let h=0;const t=r.n+"";for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;const ang=(h%360)*Math.PI/180,d=r.prec==="s"?0.00015+((h>>>9)%100)/100*0.00025:0.0006+((h>>>9)%100)/100*0.0050;r.la=r.lat+Math.sin(ang)*d;r.lo=r.lon+Math.cos(ang)*d/Math.cos(r.lat*Math.PI/180)}else{r.la=r.lat;r.lo=r.lon}}
  const cs=[...new Set(ALL.map(r=>r.cidade+"|"+r.uf))].sort((a,b)=>a.localeCompare(b,"pt"));
- $("#fCid").innerHTML='<option value="">Todas as cidades</option>'+cs.map(c=>`<option value="${esc(c)}">${esc(c.split("|")[0])} - ${esc(c.split("|")[1])}</option>`).join("");
- $("#fMod").innerHTML='<option value="">Todas</option>'+[...new Set(ALL.map(r=>r.mod))].sort().map(m=>`<option>${esc(m)}</option>`).join("");
- $("#rod").textContent="Lista da Caixa de "+dia(d.lida)+" ("+ALL.length.toLocaleString("pt-BR")+" imóveis). Preço = valor mínimo da lista, sem custos de compra. Pinos tracejados são aproximados (centro do bairro). Confira tudo no edital e na matrícula oficial antes de dar lance.";
+ ms_init("#fCid",cs.map(c=>[c,c.split("|")[0]+" - "+c.split("|")[1]]),"Todas");
+ ms_init("#fMod",[...new Set(ALL.map(r=>r.mod))].sort().map(m=>[m,m]),"Todas");
+ $("#rod").textContent="Lista da Caixa de "+dia(d.lida)+" ("+ALL.length.toLocaleString("pt-BR")+" imóveis). Preço = valor mínimo da lista, sem custos de compra. Pinos tracejados são aproximados (centro do bairro); os cheios ficam na rua ou no prédio. Confira tudo no edital e na matrícula oficial antes de dar lance.";
  aplica(true)}
+function ms_init(sel,opts,vazio){const d=$(sel),p=d.querySelector(".mp");
+ p.innerHTML='<div class="lim" data-lim>Limpar seleção</div>'+opts.map(([v,t])=>`<label><input type="checkbox" value="${esc(v)}"> ${esc(t)}</label>`).join("");
+ d._vazio=vazio;d._sel=()=>new Set([...p.querySelectorAll("input:checked")].map(i=>i.value));
+ const atu=()=>{const s=d._sel();d.querySelector("summary").textContent=s.size?(s.size===1?opts.find(o=>o[0]===[...s][0])[1]:s.size+" selecionadas"):vazio};
+ p.addEventListener("change",()=>{atu();agenda()});
+ p.addEventListener("click",e=>{if(e.target.dataset.lim!==undefined){p.querySelectorAll("input").forEach(i=>i.checked=false);atu();agenda()}});
+ d._atu=atu}
+document.addEventListener("click",e=>{document.querySelectorAll("details.ms[open]").forEach(d=>{if(!d.contains(e.target))d.open=false})});
 function filtra(){
- const c=$("#fCid").value,t=$("#fTipo").value,m=$("#fMod").value,mx=+$("#fMax").value||0,ds=+$("#fDesc").value||0,q=norm($("#fQ").value).trim();
- return ALL.filter(r=>(!c||r.cidade+"|"+r.uf===c)&&(!t||norm(r.tipo)===norm(t))&&(!m||r.mod===m)&&(!mx||(r.preco!=null&&r.preco<=mx))&&(!ds||(r.desc!=null&&r.desc>=ds))&&(!q||norm(r.end+" "+r.bairro).includes(q)))}
+ const c=$("#fCid")._sel(),t=$("#fTipo").value,m=$("#fMod")._sel(),mx=+$("#fMax").value||0,ds=+$("#fDesc").value||0,q=norm($("#fQ").value).trim();
+ return ALL.filter(r=>(!c.size||c.has(r.cidade+"|"+r.uf))&&(!t||norm(r.tipo)===norm(t))&&(!m.size||m.has(r.mod))&&(!mx||(r.preco!=null&&r.preco<=mx))&&(!ds||(r.desc!=null&&r.desc>=ds))&&(!q||norm(r.end+" "+r.bairro).includes(q)))}
 const uni=e=>(norm(e).match(/(?:APTO|CS)\.?\s*\d+(?:.*?BL\.?\s*\w+)?/)||["–"])[0];
 const ruaN=e=>String(e).split(/\s+(?:APTO|CS)\.?\s/i)[0];
 const m2=r=>r.preco&&r.area?r.preco/r.area:null;
 const num=v=>v==null?"–":String(v).replace(".",",");
 const curto=p=>p==null?"–":p>=10000?"R$ "+Math.round(p/1000)+" mil":brl(p);
-function icone(r){const ap=r.prec==="b"||r.prec==="c";
- return L.divIcon({className:"pinw",iconSize:[0,0],iconAnchor:[0,0],html:`<div class="pin${ap?" ap":""}"><i></i><div class="lab"><b>${curto(r.preco)}</b><span class="t2">${r.tipo==="Casa"?"Casa":"Apto"}${r.area?" · "+num(r.area)+" m²":""}${r.desc!=null?" · -"+r.desc+"%":""}</span><span class="t3">${esc(ruaN(r.end))}</span></div></div>`})}
-function linha(x,mostraEnd){return`<div class="row" data-n="${esc(x.n)}"><div class="l1"><b>${brl(x.preco)}</b><span class="ds">${x.desc!=null?x.desc+"% desc.":""}</span></div><div class="ln">${esc(x.tipo)}${x.area?" · "+num(x.area)+" m²":""}${m2(x)?" · "+brl(Math.round(m2(x)))+"/m²":""}</div><div class="ln">${mostraEnd?esc(ruaN(x.end)):"Unid. "+esc(uni(x.end))}${x.data?" · "+dia(x.data):""}</div></div>`}
+function icone(r,cnt){cnt=cnt||1;const ap=r.prec==="b"||r.prec==="c";
+ return L.divIcon({className:"pinw",iconSize:[0,0],iconAnchor:[0,0],html:`<div class="pin${ap?" ap":""}"><i></i><div class="lab"><b>${cnt>1?"a partir de ":""}${curto(r.preco)}</b><span class="t2">${cnt>1?cnt+" imóveis · ":""}${r.tipo==="Casa"?"Casa":"Apto"}${r.qt?" · "+r.qt+"q":""}${r.area?" · "+num(r.area)+" m²":""}${r.desc!=null?" · -"+r.desc+"%":""}</span><span class="t3">${esc(ruaN(r.end))}</span></div></div>`})}
+function linha(x,mostraEnd){return`<div class="row" data-n="${esc(x.n)}"><div class="l1"><b>${brl(x.preco)}</b><span class="ds">${x.desc!=null?x.desc+"% desc.":""}</span></div>${x.nome&&mostraEnd?`<div class="ln"><b>${esc(x.nome)}</b></div>`:""}<div class="ln">${esc(x.tipo)}${x.qt?" · "+x.qt+(x.qt>1?" quartos":" quarto"):""}${x.area?" · "+num(x.area)+" m²":""}${m2(x)?" · "+brl(Math.round(m2(x)))+"/m²":""}</div><div class="ln">${mostraEnd?esc(ruaN(x.end)):"Unid. "+esc(uni(x.end))}${x.data?" · "+dia(x.data):""}</div></div>`}
 function painel(r){
  const ord=a=>a.slice().sort((x,y)=>(x.preco??1e12)-(y.preco??1e12));
  let lista=ord((pred.get(r.k)||[]).filter(x=>x.n!==r.n)),tit,fim=false;
@@ -126,10 +142,10 @@ function painel(r){
  const ms=lista.map(m2).filter(v=>v),med=ms.length>=2?ms.reduce((a,b)=>a+b,0)/ms.length:null;
  const mine=m2(r);
  return`<button class="x" aria-label="Fechar" data-fecha>×</button>${foto(r)}
- <h2>${esc(r.end)}</h2><div class="ln">${esc(r.bairro)} · ${esc(r.cidade)} - ${esc(r.uf)}</div>
- ${r.prec==="b"||r.prec==="c"?'<div class="aprox">Pino aproximado ('+(r.prec==="c"?"centro da cidade":"centro do bairro")+'). Use o Google Maps para o endereço exato.</div>':""}
+ <h2>${r.nome?esc(r.nome)+"<br>":""}${esc(r.end)}</h2><div class="ln">${esc(r.bairro)} · ${esc(r.cidade)} - ${esc(r.uf)}</div>
+ ${r.prec==="b"||r.prec==="c"?'<div class="aprox">Pino aproximado ('+(r.prec==="c"?"centro da cidade":"centro do bairro")+'). Use o Google Maps para o endereço exato.</div>':r.prec==="s"?'<div class="aprox">Pino na rua; o número exato não está no mapa. Confira no Google Maps.</div>':""}
  <div style="margin:8px 0 2px"><span class="big">${brl(r.preco)}</span> <span class="ds">${r.desc!=null?r.desc+"% abaixo da avaliação":""}</span></div>
- <dl><dt>Avaliação</dt><dd>${brl(r.aval)}</dd><dt>Tipo</dt><dd>${esc(r.tipo)}${r.area?" · "+num(r.area)+" m²":""}</dd>
+ <dl><dt>Avaliação</dt><dd>${brl(r.aval)}</dd><dt>Tipo</dt><dd>${esc(r.tipo)}${r.area?" · "+num(r.area)+" m²":""}</dd>${r.qt?`<dt>Quartos</dt><dd>${r.qt}</dd>`:""}
  ${mine?`<dt>R$/m²</dt><dd>${brl(Math.round(mine))}${med?` <span class="ln">(média dos listados abaixo: ${brl(Math.round(med))})</span>`:""}</dd>`:""}
  <dt>Modalidade</dt><dd>${esc(r.mod)}${r.data?" · "+dia(r.data):""}</dd><dt>Tributos</dt><dd>${esc(r.trib)}</dd><dt>Condomínio</dt><dd>${esc(r.cond)}</dd></dl>
  <p><a class="btn" href="${esc(urlCaixa(r.n))}" target="_blank" rel="noopener">Abrir na Caixa</a><a class="btn" href="${esc(gmaps(r))}" target="_blank" rel="noopener">Google Maps</a></p>
@@ -147,16 +163,20 @@ function zc(){const z=map.getZoom(),c=map.getContainer();for(const k of[15,16,17
 map.on("zoomend",zc);zc();
 function aplica(fit){
  shown=filtra();cluster.clearLayers();mk=new Map();const ms=[];
- for(const r of shown){if(r.la==null)continue;const m=L.marker([r.la,r.lo],{icon:icone(r),riseOnHover:true,keyboard:false});m.on("click",()=>abre(r.n,false));mk.set(r.n,m);ms.push(m)}
+ const gr=new Map();
+ for(const r of shown){if(r.la==null)continue;if(r.prec==="r"&&r.k){(gr.get(r.k)||gr.set(r.k,[]).get(r.k)).push(r);continue}
+  const m=L.marker([r.la,r.lo],{icon:icone(r),riseOnHover:true,keyboard:false});m.on("click",()=>abre(r.n,false));mk.set(r.n,m);ms.push(m)}
+ for(const g of gr.values()){g.sort((a,b)=>(a.preco??1e12)-(b.preco??1e12));const r=g[0];const m=L.marker([r.la,r.lo],{icon:icone(r,g.length),riseOnHover:true,keyboard:false});m.on("click",()=>abre(r.n,false));for(const x of g)mk.set(x.n,m);ms.push(m)}
  cluster.addLayers(ms);
  const sem=shown.filter(r=>r.la==null).length;
  $("#cnt").textContent=shown.length.toLocaleString("pt-BR")+" imóveis"+(sem?` (${sem} sem local no mapa)`:"")+", ordenados pelo menor preço";
  const ord=shown.slice().sort((a,b)=>(a.preco??1e12)-(b.preco??1e12));
- $("#lista").innerHTML=ord.slice(0,300).map(r=>`<div class="card" data-n="${esc(r.n)}">${foto(r)}<div class="info"><div><span class="pr">${brl(r.preco)}</span> <span class="ds">${r.desc!=null?r.desc+"% desc.":""}</span></div><div class="ln">${esc(r.end)}</div><div class="ln">${esc(r.bairro)} · ${esc(r.cidade)}</div><div><span class="tag">${esc(r.tipo)}</span>${r.area?'<span class="tag">'+String(r.area).replace(".",",")+" m²</span>":""}<span class="tag">${esc(r.mod)}</span></div></div></div>`).join("")+(ord.length>300?`<div class="ln" style="padding:8px 12px">Mostrando os 300 mais baratos. Use os filtros para ver os outros.</div>`:"");
+ $("#lista").innerHTML=ord.slice(0,300).map(r=>`<div class="card" data-n="${esc(r.n)}">${foto(r)}<div class="info"><div><span class="pr">${brl(r.preco)}</span> <span class="ds">${r.desc!=null?r.desc+"% desc.":""}</span></div><div class="ln">${esc(r.end)}</div><div class="ln">${esc(r.bairro)} · ${esc(r.cidade)}</div><div><span class="tag">${esc(r.tipo)}</span>${r.qt?'<span class="tag">'+r.qt+(r.qt>1?" quartos":" quarto")+"</span>":""}${r.area?'<span class="tag">'+String(r.area).replace(".",",")+" m²</span>":""}<span class="tag">${esc(r.mod)}</span></div></div></div>`).join("")+(ord.length>300?`<div class="ln" style="padding:8px 12px">Mostrando os 300 mais baratos. Use os filtros para ver os outros.</div>`:"");
  if(fit&&ms.length){const b=L.latLngBounds(ms.map(m=>m.getLatLng()));map.fitBounds(b.pad(.1),{maxZoom:14})}}
 function marca(n){document.querySelectorAll(".card.on").forEach(e=>e.classList.remove("on"));const c=document.querySelector(`.card[data-n="${CSS.escape(n)}"]`);if(c){c.classList.add("on");c.scrollIntoView({block:"nearest"})}}
 $("#lista").addEventListener("click",e=>{if(e.target.closest("a"))return;const c=e.target.closest(".card");if(!c)return;marca(c.dataset.n);abre(c.dataset.n,true)});
-let tm;for(const id of["fCid","fTipo","fMod","fMax","fDesc","fQ"])$("#"+id).addEventListener("input",()=>{clearTimeout(tm);tm=setTimeout(()=>aplica(true),250)});
+let tm;function agenda(){clearTimeout(tm);tm=setTimeout(()=>aplica(true),250)}
+for(const id of["fTipo","fMax","fDesc","fQ"])$("#"+id).addEventListener("input",agenda);
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(load).catch(()=>{$("#cnt").textContent="Não consegui carregar os dados."});
 </script>
 </body>
